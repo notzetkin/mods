@@ -10600,7 +10600,7 @@ static bool StartPrivateTray() {
         WNDCLASSW wc{};
     wc.lpfnWndProc = PrivateTrayProc;
     wc.hInstance = module;
-    wc.lpszClassName = L"Shell_TrayWnd";
+    wc.lpszClassName = L"WH_Taskbar81_PrivateTrayHost";
     s->trayAtom = RegisterClassW(&wc);
     if (!s->trayAtom) {
         Wh_Log(L"Private Shell_TrayWnd class registration failed: %lu",
@@ -10644,9 +10644,9 @@ static bool StartPrivateTray() {
     if (!(GetWindowLongPtrW(s->privateHost, GWL_EXSTYLE) & WS_EX_TOPMOST))
         SetWindowPos(s->privateHost, HWND_TOPMOST, 0, 0, 0, 0,
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
-    if (FindWindowW(L"Shell_TrayWnd", nullptr) != s->privateHost) {
+    if (FindWindowW(L"Shell_TrayWnd", nullptr) != s->native) {
         Wh_Log(
-            L"Private tray is not discoverable; leaving native taskbar "
+            L"Native Shell_TrayWnd is not discoverable; leaving native taskbar "
             L"visible");
         DestroyWindow(s->privateHost);
         s->privateHost = nullptr;
@@ -32872,9 +32872,8 @@ LRESULT BarProcImpl(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                         if (oldKind != s->netKind)
                             PublishCniSystemIcon(HIT_NETWORK);
                     }
-                    if (s->nativeSnapshotActive && s->ticks &&
-                        s->ticks % 10 == 0)
-                        ImportNativeTraySnapshot();
+                    if (s->ticks && s->ticks % 2 == 0)
+    ImportNativeTraySnapshot();
                     // Remove icons whose owner was destroyed or whose handle
                     // was reused.
                     for (size_t i = s->trayIcons.size(); i > 0; --i) {
@@ -32937,9 +32936,8 @@ LRESULT BarProcImpl(HWND h, UINT m, WPARAM wp, LPARAM lp) {
                             }
                             // Keep initial registrations ahead of CPL callbacks.
                             {
-                                T81PerfScope scope(
-                                    L"startup.private-tray.notify-server.skipped-diagnostic", 1000);
-                                Wh_Log(L"[T81-DIAG] private tray COM notification server intentionally skipped for isolation test");
+                               T81PerfScope scope(L"startup.private-tray.notify-server", 1000);
+    StartTrayNotifyServer();
                             }
                             SetTimer(h, TIMER_T81_AUTOHIDE_REFRESH, 150,
                                      nullptr);
